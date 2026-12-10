@@ -155,5 +155,73 @@ python -u vla/eval/_v7_three_way.py --jsonl <eval_out>/episodes.jsonl --arms bas
 ```
 
 ---
+---
+
+## 7. 探针工具库 `probe_lib.py`
+
+上面这些探针本来是一次性的脚本。为了复用，抽成了一个 0 依赖（只用 numpy）的小库：
+`vla/probes/probe_lib.py`。
+
+### 7.1 三个原语
+
+```python
+from probe_lib import ridge_probe, counterfactual_delta, label_consistency
+
+# ① 读出型：特征里有没有信息？
+r = ridge_probe(X, Y)          # X:(n,d) 冻结层特征, Y:(n,) 或 (n,k)
+print(r["r2_test"], r["r2_shuffled"], r["gap"])
+#   判据：gap = r2_test - r2_shuffled；>0.3 说明信息线性可读，<0.1 说明读不出来
+
+# ② 介入型：模型用不用它？
+d = counterfactual_delta(policy_fn, inputs, mutate=swap_instruction)
+print(d["mean_abs_delta"], d["frac_gt_0.05"])
+#   判据：和其它通道比。全线 <0.01 = 这个通道根本没进模型
+
+# ③ 数据型：标签自己打不打架？
+c = label_consistency(texts, onehot_idx, ["red", "green", "blue"])
+print(c["mismatch_rate"], c["verdict"])     # 必须 0 / PASS 才能开训
+```
+
+还有两个便捷函数：
+
+| 函数 | 用途 | 判据 |
+|---|---|---|
+| `shortcut_r2(state, action)` | 只用自身状态能解释多少动作 | >0.5 报警，<0.3 可接受 |
+| `duplicate_rate(frame_hashes)` | 连续帧是否重复（相机没刷新） | 必须 0 |
+| `hook(module)` | 上下文管理器，抓某层 forward 输出，不改模型代码 | — |
+| `wilson(k, n)` | 二项比例置信区间 | — |
+
+### 7.2 命令行
+
+```bat
+python vla/probes/probe_lib.py selftest
+python vla/probes/probe_lib.py ridge    --x features.npy --y targets.npy
+python vla/probes/probe_lib.py shortcut --state state.npy --action action.npy
+```
+
+### 7.3 为什么每个读数都要带"打乱对照"
+
+岭回归在 n=400、d=32 时，即使 Y 与 X 完全无关，也会给出 R² ≈ −0.1 ~ +0.1 的噪声。
+所以判据永远是 **gap = r2_test − r2_shuffled**，而不是 r2_test 的绝对值。
+
+自检输出（合成数据）：
+
+| 情形 | r2_test | r2_shuffled | gap |
+|---|---|---|---|
+| X → Y 有线性关系 | 0.997 | −0.096 | **+1.093** |
+| X 与 Y 无关 | −0.210 | −0.112 | **−0.098** |
+
+### 7.4 放进训练流程的四个位置
+
+| 位置 | 跑哪个原语 | 成本 | 挡住什么 |
+|---|---|---|---|
+| 采完数据、训练前 | `label_consistency` + `shortcut_r2` + `duplicate_rate` | 分钟级，CPU | 标签矛盾、状态捷径、相机死帧 |
+| 训练前（表征） | `ridge_probe`（视觉特征 → 颜色位置） | 10 分钟，CPU 也可 | 表征不足 / 分辨率不够 |
+| 每个 checkpoint | `counterfactual_delta`（换指令） | 5 分钟，GPU | 模型没在学指令时及早发现 |
+| 训练后 | 行为统计（三分读） | 分钟级 | 把"选错门"和"飞不准"分开 |
+
+**前两个当门禁（不过不许开训），第三个当进度条。**
+
+---
 
 <div align="right">2026-12-10</div>
