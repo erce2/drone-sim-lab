@@ -30,7 +30,7 @@
 卡了整整一个月的 45%，根因不是模型能力，而是两条数据 bug：
 **65.7% 的训练样本里「指令文本的颜色」和「状态 one-hot 的颜色」互相矛盾**
 （采集脚本在环境自动重置之后才读指令），以及 **光靠自身速度就能预测 93% 的横移动作**的状态捷径。
-详见 `docs/04-bugs-and-lessons.md`。
+详见 `../docs/04-bugs-and-lessons.md`。
 
 ---
 
@@ -111,10 +111,10 @@ python -u vla/eval/eval_vla_ablate.py --headless --enable_cameras ^
 
 | 文档 | 内容 |
 |---|---|
-| [01-system-and-task.md](docs/01-system-and-task.md) | 任务定义、v7 共面场景设计、数据管线、模型与训练配置 |
-| [02-experiments-and-results.md](docs/02-experiments-and-results.md) | 全版本结果表、消融、被数据排除的方向 |
-| [03-probes-and-protocol.md](docs/03-probes-and-protocol.md) | 诊断探针库、评测协议、统计纪律 |
-| [04-bugs-and-lessons.md](docs/04-bugs-and-lessons.md) | 12 个 bug 复盘与可复用的方法论 |
+| [01-system-and-task.md](../docs/01-system-and-task.md) | 任务定义、v7 共面场景设计、数据管线、模型与训练配置 |
+| [02-experiments-and-results.md](../docs/02-experiments-and-results.md) | 全版本结果表、消融、被数据排除的方向 |
+| [03-probes-and-protocol.md](../docs/03-probes-and-protocol.md) | 诊断探针库、评测协议、统计纪律 |
+| [04-bugs-and-lessons.md](../docs/04-bugs-and-lessons.md) | 12 个 bug 复盘与可复用的方法论 |
 
 ---
 
